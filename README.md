@@ -71,15 +71,23 @@ The project was developed using the following technologies:
 
 ## Architecture and Data Flow
 
-The application follows a straightforward data pipeline:
+The application follows a modular data pipeline:
 
 1. **Data Source:** Sales records are maintained in a Google Sheets spreadsheet.
 2. **Authentication:** The application authenticates with Google services using protected credentials.
-3. **Data Retrieval:** The spreadsheet data is retrieved and loaded into the application.
-4. **Processing:** Python and Pandas handle data transformation, calculations, and aggregation.
-5. **Visualization:** Streamlit and Plotly present the processed information through interactive dashboard components.
+3. **Data Retrieval (`src/data_loader.py`):** The spreadsheet data is retrieved and loaded into the application.
+4. **Processing (`src/metrics.py` & `src/filters.py`):** Python and Pandas handle filtering, data transformation, calculations, and aggregation.
+5. **Visualization (`src/charts.py` & `src/app.py`):** Streamlit and Plotly present the processed information through interactive dashboard components.
 
-This approach keeps data management relatively simple while providing a flexible foundation for future improvements.
+### API Rate Limits & Caching Trade-offs
+
+Because Streamlit re-executes the script on every user interaction, querying the Google Sheets API on every click would quickly hit Google's read rate limits (~60 requests per minute) and degrade performance. To handle this efficiently, the application combines server-side caching (`@st.cache_data` with a 5-minute TTL) with an on-demand **Refresh Data** button in the sidebar.
+
+- **Small-Business & Portfolio Context (Current Design):** Originally built for personal operational monitoring in a small bakery, continuous background polling (every 1–2 minutes) would consume unnecessary compute resources on the Streamlit Community Cloud free tier. An on-demand refresh mechanism keeps resource consumption near zero while allowing immediate updates whenever new sales are logged.
+- **Known Limitation:** Repeatedly triggering the manual refresh button in rapid succession clears the cache and forces consecutive API calls, which can temporarily exceed Google Sheets API read quotas (`HTTP 429`).
+- **Enterprise / Production Scaling:** For a larger commercial operation requiring continuous real-time visibility across multiple terminals, the architecture should shift from manual refresh to scheduled background polling (every 1–2 minutes during operating hours) hosted on dedicated company infrastructure, or migrate the storage layer from Google Sheets to a managed relational database (e.g., PostgreSQL).
+
+*(Architectural trade-off discussion inspired by feedback from [Richa Bhardwaj](https://www.linkedin.com/).)*
 
 ## Privacy and Deployment
 
@@ -158,16 +166,14 @@ Create a `secrets.toml` file inside the `.streamlit/` directory:
 └── secrets.toml
 ```
 
-Add the required Google Cloud service account credentials and application configuration.
-
-The exact configuration structure must match the authentication method implemented in the application.
+Add the required Google Cloud service account credentials and `spreadsheet_id` configuration.
 
 **Never upload this file to GitHub.**
 
 ### 5. Run the application
 
 ```bash
-streamlit run app.py
+streamlit run src/app.py
 ```
 
 Once started, Streamlit will provide a local URL through which the dashboard can be accessed.
@@ -181,13 +187,18 @@ dashboard_streamlit_bakery/
 │   ├── config.toml
 │   └── secrets.toml
 │
-├── app.py
+├── src/
+│   ├── app.py
+│   ├── data_loader.py
+│   ├── filters.py
+│   ├── metrics.py
+│   └── charts.py
+│
+├── screenshots/
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
-
-*Note: This is an illustrative structure. Adapt it to the actual repository organization.*
 
 ## Future Improvements
 
@@ -198,7 +209,7 @@ The dashboard is an ongoing project, with potential improvements including:
 - Improved data validation and error handling.
 - Expanded sales and product-level analytics.
 - Additional visualizations and reporting capabilities.
-- Financial report button that generates a pdf report file for download.
+- Financial report button that generates a PDF report file for download.
 
 ## Motivation
 
