@@ -87,7 +87,7 @@ Because Streamlit re-executes the script on every user interaction, querying the
 - **Known Limitation:** Repeatedly triggering the manual refresh button in rapid succession clears the cache and forces consecutive API calls, which can temporarily exceed Google Sheets API read quotas (`HTTP 429`).
 - **Enterprise / Production Scaling:** For a larger commercial operation requiring continuous real-time visibility across multiple terminals, the architecture should shift from manual refresh to scheduled background polling (every 1–2 minutes during operating hours) hosted on dedicated company infrastructure, or migrate the storage layer from Google Sheets to a managed relational database (e.g., PostgreSQL).
 
-*(Architectural trade-off discussion inspired by feedback from [Richa Bhardwaj](https://www.linkedin.com/).)*
+*(Architectural trade-off discussion inspired by feedback from [Richa Bhardwaj](https://www.linkedin.com/in/richa-bhardwaj-927a85148/).)*
 
 ## Privacy and Deployment
 
